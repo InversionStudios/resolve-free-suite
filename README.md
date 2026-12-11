@@ -1,0 +1,114 @@
+# Resolve Free Suite
+
+An all-in-one external automation suite for the **free** version of DaVinci
+Resolve (19.1+), where `UIManager` and the external scripting API are locked to
+Studio. Everything is generated outside Resolve as standard interchange files
+(OTIO, FCPXML, EDL, SRT) and imported through **File > Import > Timeline** or
+**File > Import > Timeline Markers from EDL**.
+
+Built with PyQt6, uv, and the
+[davinci-auto-marker](https://github.com/inversionstudios/davinci-auto-marker)
+engine.
+
+## Modules
+
+| Sidebar tab | What it does |
+| --- | --- |
+| Beat Sync & Montage | Beat/drop/section detection, markers, and a b-roll montage cut to the beat grid |
+| Silence Cutter | auto-editor silence removal exported as FCPXML |
+| AI Captions | Local faster-whisper subtitles, 1-3 word shorts, OTIO keyword markers |
+| Vertical Reframe | 9:16 face/motion tracking with FCPXML pan keyframes or a cropped video |
+| Batch & Proxies | Multi-track OTIO assembly and ProRes Proxy / H.264 VideoToolbox proxies |
+| Loudness | Two-pass ffmpeg loudnorm to -14 / -16 / -23 LUFS |
+| CSV Timeline | Spreadsheet-to-OTIO rough cut with markers |
+| Resolve Scripts | Headless `app:GetResolve()` Python/Lua scripts installed into Resolve's Scripts menu |
+
+All timeline exports use absolute `file:///Users/...` URIs and SMPTE frame
+math (including drop-frame timecode at 29.97 and 59.94) from the
+davinci-auto-marker engine.
+
+## Requirements
+
+- macOS on Apple Silicon (Intel works too)
+- [uv](https://docs.astral.sh/uv/)
+- ffmpeg and ffprobe on `PATH`:
+
+```bash
+brew install ffmpeg
+```
+
+## Setup
+
+```bash
+uv sync
+```
+
+Dependencies are managed exclusively with `uv add` (never pip):
+
+```bash
+uv add PyQt6 auto-editor faster-whisper opencv-python pyinstaller
+uv add "git+https://github.com/inversionstudios/davinci-auto-marker"
+```
+
+Optional drum-stem isolation for Beat Sync:
+
+```bash
+uv add demucs
+```
+
+## Run
+
+```bash
+uv run main.py
+```
+
+Headless smoke test (useful in CI):
+
+```bash
+QT_QPA_PLATFORM=offscreen uv run main.py --smoke-test
+```
+
+## Importing into Resolve Free
+
+- **Timeline:** File > Import > Timeline, then pick the `.otio`, `.fcpxml`, or
+  `.edl` file.
+- **Markers:** File > Import > Timeline Markers from EDL (the Beat Sync EDL is
+  written as a CMX 3600 marker list with Resolve colour names).
+- **Subtitles:** drag the `.srt` onto the timeline or use the Subtitle track.
+- **Scripts:** the Resolve Scripts page copies generated scripts to
+  `~/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility`
+  (user) or the system-wide `/Library/...` folder (admin). They show up under
+  **Workspace > Scripts > Utility**.
+
+## Building the macOS app
+
+```bash
+./build_app.sh
+open "dist/Resolve Free Suite.app"
+```
+
+The script runs `uv sync`, bundles the `auto-editor` binary, and uses
+`uv run pyinstaller` to produce a double-clickable app inside `dist/`. ffmpeg
+is expected on the machine (Homebrew), matching the development environment.
+
+## Project layout
+
+```
+main.py
+build_app.sh
+src/resolve_suite/
+  core/       processing engines (ffmpeg, beat sync, captions, reframe, ...)
+  ui/         PyQt6 window, theme, widgets, and sidebar pages
+  workers/    QThread jobs with cancel support and streamed logs
+```
+
+## Notes
+
+- Heavy work runs on QThreads; the Cancel button aborts subprocesses and
+  long-running analysis loops without freezing the UI.
+- faster-whisper uses the experimental Apple Metal (MPS) backend when
+  available and falls back to CPU int8.
+- The first captions run downloads the selected Whisper model from Hugging
+  Face; everything after that is local.
+- Demucs stem isolation is optional. Without it, Beat Sync still works on the
+  full mix.
