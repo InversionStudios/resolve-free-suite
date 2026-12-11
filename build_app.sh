@@ -52,6 +52,12 @@ uv run pyinstaller \
   "${BINARY_ARGS[@]}" \
   --collect-all davinci_auto_marker \
   --collect-all opentimelineio \
+  --collect-all otio_fcp_adapter \
+  --collect-all otio_fcpx_xml_adapter \
+  --collect-all otio_cmx3600_adapter \
+  --copy-metadata otio-fcp-adapter \
+  --copy-metadata otio-fcpx-xml-adapter \
+  --copy-metadata otio-cmx3600-adapter \
   --collect-all librosa \
   --collect-all soundfile \
   --collect-all soxr \

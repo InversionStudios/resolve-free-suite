@@ -8,3 +8,4 @@ dist/
 .pytest_cache/
 .ruff_cache/
 *.spec
+awesome-design-md/

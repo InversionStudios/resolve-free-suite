@@ -148,8 +148,8 @@ def make_card(title: str = "") -> tuple[QFrame, QVBoxLayout]:
     card = QFrame()
     card.setObjectName("Card")
     layout = QVBoxLayout(card)
-    layout.setContentsMargins(16, 14, 16, 14)
-    layout.setSpacing(10)
+    layout.setContentsMargins(20, 18, 20, 18)
+    layout.setSpacing(12)
     if title:
         label = QLabel(title)
         label.setObjectName("CardTitle")

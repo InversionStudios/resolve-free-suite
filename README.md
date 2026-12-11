@@ -19,6 +19,7 @@ engine.
 | AI Captions | Local faster-whisper subtitles, 1-3 word shorts, OTIO keyword markers |
 | Vertical Reframe | 9:16 face/motion tracking with FCPXML pan keyframes or a cropped video |
 | Batch & Proxies | Multi-track OTIO assembly and ProRes Proxy / H.264 VideoToolbox proxies |
+| Import & Modify | Round-trip existing Resolve timelines: trim, shift, relink media, attach audio, SRT markers, re-export |
 | Loudness | Two-pass ffmpeg loudnorm to -14 / -16 / -23 LUFS |
 | CSV Timeline | Spreadsheet-to-OTIO rough cut with markers |
 | Resolve Scripts | Headless `app:GetResolve()` Python/Lua scripts installed into Resolve's Scripts menu |
@@ -66,6 +67,31 @@ Headless smoke test (useful in CI):
 QT_QPA_PLATFORM=offscreen uv run main.py --smoke-test
 ```
 
+## Modifying an existing Resolve timeline (with audio)
+
+1. In Resolve, open the timeline and export it with **File > Export >
+   Timeline...** (or right-click the timeline in the Media Pool >
+   **Timelines > Export**).
+2. Choose a format:
+   - **OTIO (.otio)** - best round-trip: tracks, clips, gaps, and markers.
+   - **FCPXML (.fcpxml)** - keeps video/audio tracks and clip audio; best when
+     the audio layout matters.
+   - **FCP 7 XML (.xml)** - works with older Resolve versions and most NLEs.
+   - **EDL (.edl)** - a flat cut list: one track, no track names or effects.
+3. Audio: FCPXML and OTIO preserve separate audio tracks. EDL flattens them,
+   so export FCPXML/OTIO if you need dialogue, music, or stems intact, and
+   make sure every audio track is enabled before exporting.
+4. Open the **Import & Modify** tab, load the file, press **Inspect**, then
+   choose your changes: shift content, set a new start timecode, trim in/out,
+   relink media roots, attach an audio file to a track, add markers from an
+   SRT, drop audio or empty tracks, close gaps, or rename tracks.
+5. Export as OTIO/FCPXML/XML/EDL and bring it back with **File > Import >
+   Timeline** in Resolve.
+
+Media stays linked by absolute `file://` URLs. If the timeline came from
+another machine, use the relink fields to point the old media root at the new
+one.
+
 ## Importing into Resolve Free
 
 - **Timeline:** File > Import > Timeline, then pick the `.otio`, `.fcpxml`, or
@@ -89,6 +115,12 @@ The script runs `uv sync`, stages ffmpeg/ffprobe with their non-system dylibs,
 fetches the faster-whisper base model, bundles the `auto-editor` binary, and
 uses `uv run pyinstaller` to produce a double-clickable app inside `dist/`.
 The resulting app has no external runtime dependencies.
+
+## Design
+
+The UI follows the dark Linear-inspired system documented in
+[DESIGN.md](DESIGN.md): near-black canvas, a four-step surface ladder,
+hairline borders, one lavender accent, and SF Pro typography.
 
 ## Project layout
 

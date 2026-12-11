@@ -26,6 +26,7 @@ from resolve_suite.ui.pages import (
     ReframePage,
     ResolveScriptsPage,
     SilencePage,
+    TimelineImportPage,
 )
 from resolve_suite.ui.widgets import ConsolePanel, JobPage
 
@@ -52,11 +53,14 @@ class MainWindow(QMainWindow):
         side = QVBoxLayout(sidebar)
         side.setContentsMargins(14, 20, 14, 16)
         side.setSpacing(6)
-        brand = QLabel("RESOLVE FREE SUITE")
+        eyebrow = QLabel("INVERSION STUDIOS")
+        eyebrow.setObjectName("BrandEyebrow")
+        brand = QLabel("Resolve Free Suite")
         brand.setObjectName("BrandTitle")
-        subtitle = QLabel("Automation suite for DaVinci Resolve Free")
+        subtitle = QLabel("Automation for DaVinci Resolve Free")
         subtitle.setObjectName("BrandSub")
         subtitle.setWordWrap(True)
+        side.addWidget(eyebrow)
         side.addWidget(brand)
         side.addWidget(subtitle)
         side.addSpacing(14)
@@ -66,9 +70,16 @@ class MainWindow(QMainWindow):
         self.nav.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         side.addWidget(self.nav, 1)
 
-        footer = QLabel(f"v{__version__}  ·  Inversion Studios")
-        footer.setObjectName("BrandSub")
-        side.addWidget(footer)
+        footer_row = QHBoxLayout()
+        footer_row.setSpacing(8)
+        badge = QLabel(f"v{__version__}")
+        badge.setObjectName("StatusBadge")
+        platform = QLabel("macOS · Apple Silicon")
+        platform.setObjectName("BrandSub")
+        footer_row.addWidget(badge)
+        footer_row.addWidget(platform)
+        footer_row.addStretch(1)
+        side.addLayout(footer_row)
         root.addWidget(sidebar)
 
         right = QWidget()
@@ -87,6 +98,7 @@ class MainWindow(QMainWindow):
             CaptionsPage(self.console),
             ReframePage(self.console),
             AssemblerPage(self.console),
+            TimelineImportPage(self.console),
             LoudnessPage(self.console),
             CsvBuilderPage(self.console),
             ResolveScriptsPage(self.console),
@@ -97,6 +109,7 @@ class MainWindow(QMainWindow):
             "AI Captions",
             "Vertical Reframe",
             "Batch & Proxies",
+            "Import & Modify",
             "Loudness",
             "CSV Timeline",
             "Resolve Scripts",
