@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a double-clickable Resolve Free Suite.app with PyInstaller.
+# Build a fully self-contained, double-clickable Resolve Free Suite.app.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -9,13 +9,36 @@ BUNDLE_ID="com.inversionstudios.resolvefreesuite"
 echo "==> Syncing the uv environment"
 uv sync
 
-echo "==> Locating the auto-editor binary"
+echo "==> Locating native tools"
+FFMPEG="$(uv run python -c 'from resolve_suite.core.ffmpeg import ffmpeg_path; print(ffmpeg_path() or "")')"
+FFPROBE="$(uv run python -c 'from resolve_suite.core.ffmpeg import ffprobe_path; print(ffprobe_path() or "")')"
 AUTO_EDITOR="$(uv run python -c 'import shutil; print(shutil.which("auto-editor") or "")')"
-if [[ -z "${AUTO_EDITOR}" ]]; then
-  echo "error: auto-editor was not found in the uv environment" >&2
-  exit 1
-fi
-echo "    ${AUTO_EDITOR}"
+for tool in "$FFMPEG" "$FFPROBE" "$AUTO_EDITOR"; do
+  if [[ -z "$tool" ]]; then
+    echo "error: a required native tool was not found" >&2
+    exit 1
+  fi
+done
+echo "    ffmpeg:      $FFMPEG"
+echo "    ffprobe:     $FFPROBE"
+echo "    auto-editor: $AUTO_EDITOR"
+
+echo "==> Staging ffmpeg/ffprobe with their libraries"
+uv run python scripts/bundle_native_tools.py \
+  --output build/native/ffmpeg \
+  --ffmpeg "$FFMPEG" \
+  --ffprobe "$FFPROBE"
+
+echo "==> Fetching the bundled Whisper model"
+uv run python scripts/fetch_whisper_model.py
+
+BINARY_ARGS=(--add-binary "$AUTO_EDITOR:bin")
+for tool in build/native/ffmpeg/bin/ffmpeg build/native/ffmpeg/bin/ffprobe; do
+  BINARY_ARGS+=(--add-binary "$tool:bin")
+done
+for library in build/native/ffmpeg/bin/lib/*.dylib; do
+  BINARY_ARGS+=(--add-binary "$library:bin/lib")
+done
 
 echo "==> Building ${APP_NAME}.app"
 uv run pyinstaller \
@@ -25,7 +48,8 @@ uv run pyinstaller \
   --name "${APP_NAME}" \
   --osx-bundle-identifier "${BUNDLE_ID}" \
   --paths src \
-  --add-binary "${AUTO_EDITOR}:bin" \
+  --add-data "build/bundled/whisper-base:whisper-base" \
+  "${BINARY_ARGS[@]}" \
   --collect-all davinci_auto_marker \
   --collect-all opentimelineio \
   --collect-all librosa \
@@ -46,8 +70,9 @@ uv run pyinstaller \
   --hidden-import soundfile \
   main.py
 
-# PyInstaller preserves the executable bit for --add-binary, but be explicit.
 chmod +x "dist/${APP_NAME}.app/Contents/Frameworks/bin/auto-editor" 2>/dev/null || true
+chmod +x "dist/${APP_NAME}.app/Contents/Frameworks/bin/ffmpeg" 2>/dev/null || true
+chmod +x "dist/${APP_NAME}.app/Contents/Frameworks/bin/ffprobe" 2>/dev/null || true
 
 echo
 echo "==> Built dist/${APP_NAME}.app"

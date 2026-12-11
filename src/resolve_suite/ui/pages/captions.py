@@ -45,7 +45,7 @@ class CaptionsPage(JobPage):
         form.addRow("Input", self.input)
         form.addRow("Output folder", self.output_dir)
         self.model = combo(
-            ["tiny", "base", "small", "medium", "large-v3"], current=2
+            ["tiny", "base (bundled)", "small", "medium", "large-v3"], current=1
         )
         self.language = QLineEdit()
         self.language.setPlaceholderText("auto, or en / fr / de / ja ...")
@@ -61,8 +61,10 @@ class CaptionsPage(JobPage):
         form.addRow(
             "",
             hint(
-                "The first run downloads the chosen model from Hugging Face. "
-                "faster-whisper runs on the CPU with CTranslate2 on macOS."
+                "The base model is bundled in the app and works offline; other "
+                "sizes download from Hugging Face on first use. faster-whisper "
+                "uses the Apple Silicon Metal backend when available, with a "
+                "CPU int8 fallback."
             ),
         )
         source.addLayout(form)
@@ -102,10 +104,11 @@ class CaptionsPage(JobPage):
         if input_path is None:
             raise ValueError("choose an input file")
         output_dir = self.output_dir.value() or input_path.parent
+        model_label = self.model.currentText()
         options = CaptionOptions(
             input_path=input_path,
             output_dir=output_dir,
-            model_size=self.model.currentText(),
+            model_size="base" if model_label.startswith("base") else model_label,
             language=self.language.text().strip() or None,
             device=("mps", "auto", "cpu")[self.device.currentIndex()],
             compute_type=self.compute.currentText(),

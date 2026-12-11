@@ -31,11 +31,9 @@ davinci-auto-marker engine.
 
 - macOS on Apple Silicon (Intel works too)
 - [uv](https://docs.astral.sh/uv/)
-- ffmpeg and ffprobe on `PATH`:
-
-```bash
-brew install ffmpeg
-```
+- For development only: ffmpeg and ffprobe on `PATH` (`brew install ffmpeg`).
+  The packaged `.app` bundles ffmpeg, ffprobe, auto-editor, and the base
+  Whisper model, so end users install nothing.
 
 ## Setup
 
@@ -87,9 +85,10 @@ QT_QPA_PLATFORM=offscreen uv run main.py --smoke-test
 open "dist/Resolve Free Suite.app"
 ```
 
-The script runs `uv sync`, bundles the `auto-editor` binary, and uses
-`uv run pyinstaller` to produce a double-clickable app inside `dist/`. ffmpeg
-is expected on the machine (Homebrew), matching the development environment.
+The script runs `uv sync`, stages ffmpeg/ffprobe with their non-system dylibs,
+fetches the faster-whisper base model, bundles the `auto-editor` binary, and
+uses `uv run pyinstaller` to produce a double-clickable app inside `dist/`.
+The resulting app has no external runtime dependencies.
 
 ## Project layout
 
@@ -108,7 +107,7 @@ src/resolve_suite/
   long-running analysis loops without freezing the UI.
 - faster-whisper uses the experimental Apple Metal (MPS) backend when
   available and falls back to CPU int8.
-- The first captions run downloads the selected Whisper model from Hugging
-  Face; everything after that is local.
+- The base Whisper model ships inside the app and works offline. Larger model
+  sizes download from Hugging Face on first use.
 - Demucs stem isolation is optional. Without it, Beat Sync still works on the
   full mix.

@@ -15,13 +15,14 @@ from .exports import (
     write_srt,
 )
 from .ffmpeg import extract_audio, probe_media
+from .resources import bundled_asset
 
 
 @dataclass
 class CaptionOptions:
     input_path: Path
     output_dir: Path
-    model_size: str = "small"
+    model_size: str = "base"
     language: str | None = None
     compute_type: str = "int8"
     device: str = "auto"
@@ -42,18 +43,27 @@ class CaptionResult:
     duration: float = 0.0
 
 
+def _model_reference(model_size: str) -> tuple[str, str]:
+    """Return the model path/name and a note about where it comes from."""
+    if model_size == "base":
+        bundled = bundled_asset("whisper-base")
+        if bundled is not None:
+            return str(bundled), " (bundled, works offline)"
+    return model_size, " (downloaded on first use)"
+
+
 def _load_model(options: CaptionOptions):
     from faster_whisper import WhisperModel
 
     device = options.device or "auto"
+    reference, origin = _model_reference(options.model_size)
     hint = (
-        f"Loading Whisper model '{options.model_size}' "
-        f"(device={device}, compute={options.compute_type}); "
-        "the first run downloads the model from Hugging Face"
+        f"Loading Whisper model '{options.model_size}'{origin} "
+        f"(device={device}, compute={options.compute_type})"
     )
     try:
         model = WhisperModel(
-            options.model_size,
+            reference,
             device=device,
             compute_type=options.compute_type,
         )
@@ -63,9 +73,7 @@ def _load_model(options: CaptionOptions):
         hint = (
             f"{hint}\n(device '{device}' unavailable: {exc}; falling back to CPU int8)"
         )
-        model = WhisperModel(
-            options.model_size, device="cpu", compute_type="int8"
-        )
+        model = WhisperModel(reference, device="cpu", compute_type="int8")
     return model, hint
 
 
